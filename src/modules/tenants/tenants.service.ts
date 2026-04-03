@@ -1,16 +1,16 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { DataSource } from 'typeorm';
 
 import { CreateTenantDto } from 'src/modules/tenants/dto/create-tenant.dto';
 import { UpdateTenantDto } from 'src/modules/tenants/dto/update-tenant.dto';
 import { SubscriptionPlan } from 'src/common/constants/plans';
 import { TenantRepository } from 'src/modules/tenants/repositories/tenant.repository';
+import { TenantProvisioningService } from 'src/modules/tenants/services/tenant-provisioning.service';
 
 @Injectable()
 export class TenantsService {
   constructor(
     private readonly tenantRepository: TenantRepository,
-    private readonly dataSource: DataSource,
+    private readonly tenantProvisioningService: TenantProvisioningService,
   ) {}
 
   /** Creates a tenant and provisions schema. */
@@ -19,7 +19,7 @@ export class TenantsService {
     if (existing) throw new BadRequestException('Tenant slug already exists');
 
     const schemaName = `tenant_${dto.slug.replace(/-/g, '_')}`;
-    await this.dataSource.query(`CREATE SCHEMA IF NOT EXISTS "${schemaName}"`);
+    await this.tenantProvisioningService.provisionTenantInfrastructure(schemaName);
 
     return this.tenantRepository.createAndSave({
       name: dto.name,
@@ -47,5 +47,29 @@ export class TenantsService {
   /** Soft deletes tenant. */
   async deactivateTenant(id: string): Promise<void> {
     await this.tenantRepository.updateById(id, { isActive: false });
+  }
+
+  /** Updates tenant subscription state by stripe customer id. */
+  async updateSubscriptionByCustomer(
+    stripeCustomerId: string,
+    updates: {
+      subscriptionStatus: string;
+      subscriptionPlan?: SubscriptionPlan;
+      stripeSubscriptionId?: string | null;
+    },
+  ): Promise<void> {
+    const tenant = await this.tenantRepository.findByStripeCustomerId(stripeCustomerId);
+    if (!tenant) {
+      return;
+    }
+
+    await this.tenantRepository.updateByStripeCustomerId(stripeCustomerId, {
+      subscriptionStatus: updates.subscriptionStatus,
+      subscriptionPlan: updates.subscriptionPlan ?? tenant.subscriptionPlan,
+      stripeSubscriptionId:
+        updates.stripeSubscriptionId === undefined
+          ? tenant.stripeSubscriptionId
+          : updates.stripeSubscriptionId,
+    });
   }
 }

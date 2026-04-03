@@ -20,7 +20,18 @@ export class TenantRepository {
     return this.repository.findOne({ where: { id } });
   }
 
+  async findByStripeCustomerId(stripeCustomerId: string): Promise<TenantEntity | null> {
+    return this.repository.findOne({ where: { stripeCustomerId } });
+  }
+
   async updateById(id: string, updates: Partial<TenantEntity>): Promise<void> {
     await this.repository.update({ id }, updates);
+  }
+
+  async updateByStripeCustomerId(
+    stripeCustomerId: string,
+    updates: Partial<TenantEntity>,
+  ): Promise<void> {
+    await this.repository.update({ stripeCustomerId }, updates);
   }
 }

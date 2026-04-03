@@ -1,7 +1,8 @@
 import { Test } from '@nestjs/testing';
-import { DataSource } from 'typeorm';
 
+import { SubscriptionPlan } from 'src/common/constants/plans';
 import { TenantRepository } from 'src/modules/tenants/repositories/tenant.repository';
+import { TenantProvisioningService } from 'src/modules/tenants/services/tenant-provisioning.service';
 import { TenantsService } from 'src/modules/tenants/tenants.service';
 
 describe('TenantsService', () => {
@@ -10,10 +11,12 @@ describe('TenantsService', () => {
     createAndSave: jest.fn(),
     findById: jest.fn(),
     updateById: jest.fn(),
+    findByStripeCustomerId: jest.fn(),
+    updateByStripeCustomerId: jest.fn(),
   };
 
-  const dataSourceMock: Partial<DataSource> = {
-    query: jest.fn().mockResolvedValue(undefined),
+  const provisioningServiceMock: Partial<TenantProvisioningService> = {
+    provisionTenantInfrastructure: jest.fn().mockResolvedValue(undefined),
   };
 
   let service: TenantsService;
@@ -24,7 +27,7 @@ describe('TenantsService', () => {
       providers: [
         TenantsService,
         { provide: TenantRepository, useValue: repositoryMock },
-        { provide: DataSource, useValue: dataSourceMock },
+        { provide: TenantProvisioningService, useValue: provisioningServiceMock },
       ],
     }).compile();
 
@@ -38,6 +41,7 @@ describe('TenantsService', () => {
     const result = await service.createTenant({ name: 'Acme', slug: 'acme' });
 
     expect(result).toEqual({ id: 'tenant-id', slug: 'acme' });
+    expect(provisioningServiceMock.provisionTenantInfrastructure).toHaveBeenCalledWith('tenant_acme');
     expect(repositoryMock.createAndSave).toHaveBeenCalled();
   });
 
@@ -74,5 +78,35 @@ describe('TenantsService', () => {
     await service.deactivateTenant('tenant-id');
 
     expect(repositoryMock.updateById).toHaveBeenCalledWith('tenant-id', { isActive: false });
+  });
+
+  it('updates subscription by stripe customer id when tenant exists', async () => {
+    (repositoryMock.findByStripeCustomerId as jest.Mock).mockResolvedValue({
+      id: 'tenant-id',
+      subscriptionPlan: 'FREE',
+      stripeSubscriptionId: null,
+    });
+
+    await service.updateSubscriptionByCustomer('cus_1', {
+      subscriptionStatus: 'ACTIVE',
+      subscriptionPlan: SubscriptionPlan.PRO,
+      stripeSubscriptionId: 'sub_1',
+    });
+
+    expect(repositoryMock.updateByStripeCustomerId).toHaveBeenCalledWith('cus_1', {
+      subscriptionStatus: 'ACTIVE',
+      subscriptionPlan: SubscriptionPlan.PRO,
+      stripeSubscriptionId: 'sub_1',
+    });
+  });
+
+  it('skips subscription update when tenant does not exist', async () => {
+    (repositoryMock.findByStripeCustomerId as jest.Mock).mockResolvedValue(null);
+
+    await service.updateSubscriptionByCustomer('cus_missing', {
+      subscriptionStatus: 'ACTIVE',
+    });
+
+    expect(repositoryMock.updateByStripeCustomerId).not.toHaveBeenCalled();
   });
 });

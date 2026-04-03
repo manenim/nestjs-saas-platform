@@ -67,9 +67,9 @@ describe('AuthService', () => {
   it('rejects login for unknown user', async () => {
     (userRepositoryMock.findByEmail as jest.Mock).mockResolvedValue(null);
 
-    await expect(service.login({ email: 'missing@example.com', password: 'password123' })).rejects.toThrow(
-      'Invalid credentials',
-    );
+    await expect(
+      service.login({ email: 'missing@example.com', password: 'password123' }),
+    ).rejects.toThrow('Invalid credentials');
   });
 
   it('rejects login when password does not match', async () => {
@@ -81,9 +81,9 @@ describe('AuthService', () => {
       passwordHash,
     });
 
-    await expect(service.login({ email: 'user@example.com', password: 'password123' })).rejects.toThrow(
-      'Invalid credentials',
-    );
+    await expect(
+      service.login({ email: 'user@example.com', password: 'password123' }),
+    ).rejects.toThrow('Invalid credentials');
   });
 
   it('registers a user and issues tokens', async () => {
@@ -93,7 +93,9 @@ describe('AuthService', () => {
       tenantId: 'tenant-1',
       role: 'MEMBER',
     });
-    jwtServiceMock.signAsync.mockResolvedValueOnce('access-token').mockResolvedValueOnce('refresh-token');
+    jwtServiceMock.signAsync
+      .mockResolvedValueOnce('access-token')
+      .mockResolvedValueOnce('refresh-token');
 
     const result = await service.register({
       email: 'user@example.com',
@@ -113,13 +115,23 @@ describe('AuthService', () => {
     (userRepositoryMock.findByEmail as jest.Mock).mockResolvedValue({ id: 'existing' });
 
     await expect(
-      service.register({ email: 'user@example.com', password: 'password123', tenantId: 'tenant-1' }),
+      service.register({
+        email: 'user@example.com',
+        password: 'password123',
+        tenantId: 'tenant-1',
+      }),
     ).rejects.toThrow('Email already in use');
   });
 
   it('refreshes token when refresh token is valid', async () => {
-    jwtServiceMock.verifyAsync.mockResolvedValue({ sub: 'user-1', tenantId: 'tenant-1', role: 'MEMBER' });
-    jwtServiceMock.signAsync.mockResolvedValueOnce('new-access').mockResolvedValueOnce('new-refresh');
+    jwtServiceMock.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      tenantId: 'tenant-1',
+      role: 'MEMBER',
+    });
+    jwtServiceMock.signAsync
+      .mockResolvedValueOnce('new-access')
+      .mockResolvedValueOnce('new-refresh');
 
     const tokenHash = await bcrypt.hash('valid-token', 10);
     (refreshTokenRepositoryMock.findOne as jest.Mock).mockResolvedValue({
@@ -135,7 +147,11 @@ describe('AuthService', () => {
   });
 
   it('rejects refresh when stored token is missing', async () => {
-    jwtServiceMock.verifyAsync.mockResolvedValue({ sub: 'user-1', tenantId: 'tenant-1', role: 'MEMBER' });
+    jwtServiceMock.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      tenantId: 'tenant-1',
+      role: 'MEMBER',
+    });
     (refreshTokenRepositoryMock.findOne as jest.Mock).mockResolvedValue(null);
 
     await expect(service.refresh({ refreshToken: 'valid-token' })).rejects.toThrow(
@@ -152,7 +168,11 @@ describe('AuthService', () => {
   });
 
   it('logs out by revoking active refresh tokens', async () => {
-    jwtServiceMock.verifyAsync.mockResolvedValue({ sub: 'user-1', tenantId: 'tenant-1', role: 'MEMBER' });
+    jwtServiceMock.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      tenantId: 'tenant-1',
+      role: 'MEMBER',
+    });
 
     await service.logout({ refreshToken: 'valid-token' });
 
@@ -167,7 +187,9 @@ describe('AuthService', () => {
       message: 'If an account exists, reset instructions have been sent.',
     });
 
-    await expect(service.resetPassword({ token: 't', newPassword: 'password123' })).resolves.toEqual({
+    await expect(
+      service.resetPassword({ token: 't', newPassword: 'password123' }),
+    ).resolves.toEqual({
       message: 'Password has been reset.',
     });
 

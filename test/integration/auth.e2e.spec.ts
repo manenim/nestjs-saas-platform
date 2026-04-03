@@ -9,9 +9,19 @@ describe('Auth endpoints (integration)', () => {
   let app: INestApplication;
 
   const authServiceMock = {
-    login: jest.fn().mockResolvedValue({ accessToken: 'token', refreshToken: 'refresh', tokenType: 'Bearer' }),
-    refresh: jest.fn().mockResolvedValue({ accessToken: 'token-2', refreshToken: 'refresh-2', tokenType: 'Bearer' }),
-    register: jest.fn().mockResolvedValue({ accessToken: 'token-r', refreshToken: 'refresh-r', tokenType: 'Bearer' }),
+    login: jest
+      .fn()
+      .mockResolvedValue({ accessToken: 'token', refreshToken: 'refresh', tokenType: 'Bearer' }),
+    refresh: jest.fn().mockResolvedValue({
+      accessToken: 'token-2',
+      refreshToken: 'refresh-2',
+      tokenType: 'Bearer',
+    }),
+    register: jest.fn().mockResolvedValue({
+      accessToken: 'token-r',
+      refreshToken: 'refresh-r',
+      tokenType: 'Bearer',
+    }),
     logout: jest.fn().mockResolvedValue(undefined),
     forgotPassword: jest.fn().mockResolvedValue({ message: 'ok' }),
     resetPassword: jest.fn().mockResolvedValue({ message: 'ok' }),

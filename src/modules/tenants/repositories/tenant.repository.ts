@@ -6,7 +6,9 @@ import { TenantEntity } from 'src/modules/tenants/entities/tenant.entity';
 
 @Injectable()
 export class TenantRepository {
-  constructor(@InjectRepository(TenantEntity) private readonly repository: Repository<TenantEntity>) {}
+  constructor(
+    @InjectRepository(TenantEntity) private readonly repository: Repository<TenantEntity>,
+  ) {}
 
   async createAndSave(payload: Partial<TenantEntity>): Promise<TenantEntity> {
     return this.repository.save(this.repository.create(payload));

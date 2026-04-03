@@ -19,7 +19,7 @@ import { TenantsModule } from 'src/modules/tenants/tenants.module';
       useFactory: (configService: ConfigService) => {
         const StripeSdk = require('stripe') as new (
           secretKey: string,
-          options: { apiVersion: string }
+          options: { apiVersion: string },
         ) => unknown;
 
         return new StripeSdk(configService.get<string>('stripe.secretKey', '') || '', {

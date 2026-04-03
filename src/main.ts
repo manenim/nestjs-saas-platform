@@ -21,10 +21,7 @@ async function bootstrap(): Promise<void> {
   app.use(compression());
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(AppValidationPipe);
-  app.useGlobalInterceptors(
-    app.get(LoggingInterceptor),
-    app.get(ResponseInterceptor),
-  );
+  app.useGlobalInterceptors(app.get(LoggingInterceptor), app.get(ResponseInterceptor));
   app.useGlobalFilters(new HttpExceptionFilter(app.get(RequestContextService)));
 
   const swaggerConfig = new DocumentBuilder()

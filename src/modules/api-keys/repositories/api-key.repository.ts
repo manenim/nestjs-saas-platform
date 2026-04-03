@@ -6,7 +6,9 @@ import { ApiKeyEntity } from 'src/modules/api-keys/entities/api-key.entity';
 
 @Injectable()
 export class ApiKeyRepository {
-  constructor(@InjectRepository(ApiKeyEntity) private readonly repository: Repository<ApiKeyEntity>) {}
+  constructor(
+    @InjectRepository(ApiKeyEntity) private readonly repository: Repository<ApiKeyEntity>,
+  ) {}
 
   async listByTenant(tenantId: string): Promise<ApiKeyEntity[]> {
     return this.repository.find({ where: { tenantId, isActive: true } });

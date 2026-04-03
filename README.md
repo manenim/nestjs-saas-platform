@@ -27,22 +27,22 @@ Production-grade, multi-tenant SaaS backend platform built with NestJS and TypeS
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Runtime | Node.js 20+ |
-| Framework | NestJS |
-| Language | TypeScript (strict) |
-| Database | PostgreSQL 15 + TypeORM |
-| Cache/Queue | Redis 7 + BullMQ |
-| Document Store | MongoDB + Mongoose |
-| Auth | JWT access/refresh, bcrypt |
-| Billing | Stripe |
-| Email | Nodemailer |
-| Validation | class-validator/class-transformer |
-| API Docs | Swagger/OpenAPI |
-| Tests | Jest + Supertest |
-| CI/CD | GitHub Actions |
-| Containers | Docker + Compose |
+| Layer          | Technology                        |
+| -------------- | --------------------------------- |
+| Runtime        | Node.js 20+                       |
+| Framework      | NestJS                            |
+| Language       | TypeScript (strict)               |
+| Database       | PostgreSQL 15 + TypeORM           |
+| Cache/Queue    | Redis 7 + BullMQ                  |
+| Document Store | MongoDB + Mongoose                |
+| Auth           | JWT access/refresh, bcrypt        |
+| Billing        | Stripe                            |
+| Email          | Nodemailer                        |
+| Validation     | class-validator/class-transformer |
+| API Docs       | Swagger/OpenAPI                   |
+| Tests          | Jest + Supertest                  |
+| CI/CD          | GitHub Actions                    |
+| Containers     | Docker + Compose                  |
 
 ## Key Features
 

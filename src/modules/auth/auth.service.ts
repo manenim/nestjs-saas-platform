@@ -86,7 +86,10 @@ export class AuthService {
   /** Revokes refresh token. */
   async logout(dto: RefreshDto): Promise<void> {
     const payload = await this.verifyRefresh(dto.refreshToken);
-    await this.refreshTokenRepository.update({ userId: payload.sub, isRevoked: false }, { isRevoked: true });
+    await this.refreshTokenRepository.update(
+      { userId: payload.sub, isRevoked: false },
+      { isRevoked: true },
+    );
   }
 
   /** Starts reset workflow. */
@@ -135,7 +138,9 @@ export class AuthService {
     return { accessToken, refreshToken, tokenType: 'Bearer' };
   }
 
-  private async verifyRefresh(token: string): Promise<{ sub: string; tenantId: string; role: string }> {
+  private async verifyRefresh(
+    token: string,
+  ): Promise<{ sub: string; tenantId: string; role: string }> {
     try {
       return await this.jwtService.verifyAsync(token, {
         secret: this.configService.get<string>('jwt.refreshSecret', ''),

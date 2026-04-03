@@ -147,7 +147,10 @@ export class BillingService {
       return [];
     }
 
-    const invoices = await this.stripe.invoices.list({ customer: tenant.stripeCustomerId, limit: 20 });
+    const invoices = await this.stripe.invoices.list({
+      customer: tenant.stripeCustomerId,
+      limit: 20,
+    });
     return invoices.data.map((invoice: StripeInvoiceResult) => ({
       id: invoice.id,
       amountDue: invoice.amount_due,
@@ -192,7 +195,10 @@ export class BillingService {
       return;
     }
 
-    if (event.type === 'customer.subscription.created' || event.type === 'customer.subscription.updated') {
+    if (
+      event.type === 'customer.subscription.created' ||
+      event.type === 'customer.subscription.updated'
+    ) {
       await this.tenantsService.updateSubscriptionByCustomer(customerId, {
         subscriptionStatus: status,
         subscriptionPlan: plan,

@@ -36,12 +36,17 @@ describe('TenantsService', () => {
 
   it('creates tenant when slug is unique', async () => {
     (repositoryMock.findBySlug as jest.Mock).mockResolvedValue(null);
-    (repositoryMock.createAndSave as jest.Mock).mockResolvedValue({ id: 'tenant-id', slug: 'acme' });
+    (repositoryMock.createAndSave as jest.Mock).mockResolvedValue({
+      id: 'tenant-id',
+      slug: 'acme',
+    });
 
     const result = await service.createTenant({ name: 'Acme', slug: 'acme' });
 
     expect(result).toEqual({ id: 'tenant-id', slug: 'acme' });
-    expect(provisioningServiceMock.provisionTenantInfrastructure).toHaveBeenCalledWith('tenant_acme');
+    expect(provisioningServiceMock.provisionTenantInfrastructure).toHaveBeenCalledWith(
+      'tenant_acme',
+    );
     expect(repositoryMock.createAndSave).toHaveBeenCalled();
   });
 

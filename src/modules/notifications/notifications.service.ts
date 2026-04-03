@@ -21,7 +21,8 @@ export class NotificationsService {
     private readonly configService: ConfigService,
     private readonly notificationRepository: NotificationRepository,
   ) {
-    const smtpHost = this.configService.get<string>('SMTP_HOST') ?? process.env.SMTP_HOST ?? 'localhost';
+    const smtpHost =
+      this.configService.get<string>('SMTP_HOST') ?? process.env.SMTP_HOST ?? 'localhost';
     const smtpPort = Number(
       this.configService.get<string>('SMTP_PORT') ?? process.env.SMTP_PORT ?? '587',
     );
@@ -37,7 +38,9 @@ export class NotificationsService {
       },
     });
 
-    const connection = new Redis(this.configService.get<string>('redis.url', 'redis://localhost:6379'));
+    const connection = new Redis(
+      this.configService.get<string>('redis.url', 'redis://localhost:6379'),
+    );
     this.queue = new Queue<EmailJobData>('email-jobs', { connection });
 
     const workerConnection = new Redis(
@@ -83,7 +86,9 @@ export class NotificationsService {
 
   private async sendEmailNow(data: EmailJobData): Promise<void> {
     const fromEmail =
-      this.configService.get<string>('EMAIL_FROM') ?? process.env.EMAIL_FROM ?? 'noreply@example.com';
+      this.configService.get<string>('EMAIL_FROM') ??
+      process.env.EMAIL_FROM ??
+      'noreply@example.com';
 
     await this.transporter.sendMail({
       from: fromEmail,

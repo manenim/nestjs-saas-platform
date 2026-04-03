@@ -43,7 +43,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       error: {
         code: status,
         message:
-          typeof exceptionResponse === 'object' && exceptionResponse && 'message' in exceptionResponse
+          typeof exceptionResponse === 'object' &&
+          exceptionResponse &&
+          'message' in exceptionResponse
             ? (exceptionResponse.message as string)
             : isHttpException
               ? exception.message

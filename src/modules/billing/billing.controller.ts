@@ -42,7 +42,7 @@ export class BillingController {
 
   @Post('webhooks')
   @ApiOperation({ summary: 'Stripe webhook receiver' })
-  webhook(@Req() request: Request, @Headers('stripe-signature') signature: string) {
+  async webhook(@Req() request: Request, @Headers('stripe-signature') signature: string) {
     const raw = Buffer.isBuffer(request.body)
       ? request.body
       : Buffer.from(JSON.stringify(request.body ?? {}));

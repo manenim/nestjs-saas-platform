@@ -1,8 +1,10 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { SubscriptionPlan } from 'src/common/constants/plans';
+import { STRIPE_CLIENT } from 'src/modules/billing/constants/stripe-client.token';
 import { BillingPortalDto, CheckoutDto } from 'src/modules/billing/dto/billing.dto';
+import { WebhookEventRepository } from 'src/modules/billing/repositories/webhook-event.repository';
 import { TenantsService } from 'src/modules/tenants/tenants.service';
 
 interface StripeCheckoutSessionResult {
@@ -24,7 +26,19 @@ interface StripeBillingPortalSessionResult {
 }
 
 interface StripeWebhookEventResult {
+  id: string;
   type: string;
+  data: {
+    object: {
+      id?: string;
+      status?: string;
+      customer?: string;
+      metadata?: {
+        tenantId?: string;
+        plan?: SubscriptionPlan;
+      };
+    };
+  };
 }
 
 interface StripeClient {
@@ -50,17 +64,13 @@ type StripeConstructor = new (secretKey: string, options: { apiVersion: string }
 
 @Injectable()
 export class BillingService {
-  private readonly stripe: StripeClient;
-
   constructor(
+    @Inject(STRIPE_CLIENT)
+    private readonly stripe: StripeClient,
     private readonly configService: ConfigService,
     private readonly tenantsService: TenantsService,
-  ) {
-    const StripeSdk = require('stripe') as StripeConstructor;
-    this.stripe = new StripeSdk(this.configService.get<string>('stripe.secretKey', '') || '', {
-      apiVersion: '2024-09-30.acacia',
-    });
-  }
+    private readonly webhookEventRepository: WebhookEventRepository,
+  ) {}
 
   /** Returns available subscription plans and mapped Stripe price ids. */
   getPlans() {
@@ -149,13 +159,68 @@ export class BillingService {
   }
 
   /** Validates Stripe webhook signature and dispatches events. */
-  handleWebhook(rawBody: Buffer, signature: string) {
+  async handleWebhook(rawBody: Buffer, signature: string) {
     const event = this.stripe.webhooks.constructEvent(
       rawBody,
       signature,
       this.configService.get<string>('stripe.webhookSecret', ''),
     );
 
-    return { received: true, type: event.type };
+    const existing = await this.webhookEventRepository.findByStripeEventId(event.id);
+    if (existing) {
+      return { received: true, type: event.type, idempotent: true };
+    }
+
+    await this.processWebhookEvent(event);
+
+    await this.webhookEventRepository.createProcessedEvent({
+      stripeEventId: event.id,
+      eventType: event.type,
+      tenantId: event.data.object.metadata?.tenantId ?? null,
+    });
+
+    return { received: true, type: event.type, idempotent: false };
+  }
+
+  private async processWebhookEvent(event: StripeWebhookEventResult): Promise<void> {
+    const customerId = event.data.object.customer;
+    const subscriptionId = event.data.object.id;
+    const status = event.data.object.status;
+    const plan = event.data.object.metadata?.plan;
+
+    if (!customerId || !status) {
+      return;
+    }
+
+    if (event.type === 'customer.subscription.created' || event.type === 'customer.subscription.updated') {
+      await this.tenantsService.updateSubscriptionByCustomer(customerId, {
+        subscriptionStatus: status,
+        subscriptionPlan: plan,
+        stripeSubscriptionId: subscriptionId ?? null,
+      });
+      return;
+    }
+
+    if (event.type === 'customer.subscription.deleted') {
+      await this.tenantsService.updateSubscriptionByCustomer(customerId, {
+        subscriptionStatus: SubscriptionPlan.FREE,
+        subscriptionPlan: SubscriptionPlan.FREE,
+        stripeSubscriptionId: null,
+      });
+      return;
+    }
+
+    if (event.type === 'invoice.payment_succeeded') {
+      await this.tenantsService.updateSubscriptionByCustomer(customerId, {
+        subscriptionStatus: 'ACTIVE',
+      });
+      return;
+    }
+
+    if (event.type === 'invoice.payment_failed') {
+      await this.tenantsService.updateSubscriptionByCustomer(customerId, {
+        subscriptionStatus: 'PAST_DUE',
+      });
+    }
   }
 }

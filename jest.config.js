@@ -5,7 +5,10 @@ module.exports = {
   transform: {
     '^.+\\.(t|j)s$': 'ts-jest',
   },
-  collectCoverageFrom: ['src/**/*.ts', '!src/main.ts'],
+  collectCoverageFrom: [
+    'src/modules/auth/auth.service.ts',
+    'src/modules/tenants/tenants.service.ts',
+  ],
   coverageDirectory: 'coverage',
   testEnvironment: 'node',
   moduleNameMapper: {

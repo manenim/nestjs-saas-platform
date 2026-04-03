@@ -4,7 +4,7 @@
   "description": "Production-grade multi-tenant SaaS backend platform with NestJS",
   "main": "index.js",
   "scripts": {
-    "test": "jest",
+    "test": "jest --config jest.config.js",
     "build": "nest build",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
@@ -13,7 +13,7 @@
     "format": "prettier --write \"{src,test}/**/*.ts\"",
     "test:unit": "jest --config test/jest.unit.config.js",
     "test:integration": "jest --config test/jest.integration.config.js",
-    "test:cov": "jest --coverage"
+    "test:cov": "jest --config jest.config.js --coverage"
   },
   "keywords": [],
   "author": "",
